@@ -3,6 +3,7 @@ import * as store from './store.js';
 import { esc, icon, setSequence, toast } from './app.js';
 import { spotifySearchUrl, ugSearchUrl, cleanUrl } from './links.js';
 import { songInstruments, joinInstruments } from './music.js';
+import { formatLyrics } from './chords.js';
 
 let wakeLock = null;
 let scrollRaf = null;
@@ -42,6 +43,7 @@ export function renderPlay(el, setId, idx) {
   const strip = facts.length ? `<div class="fact-strip">${facts.map(([k, v]) => `<span class="${k === 'Key' ? 'is-key' : ''}"><small>${k}</small>${esc(v)}</span>`).join('')}</div>` : '';
   const ugHref = s.ug_url ? cleanUrl(s.ug_url) : ugSearchUrl(s, ugMode);
   const spHref = s.spotify_url ? cleanUrl(s.spotify_url) : spotifySearchUrl(s);
+  const ly = formatLyrics(s.lyrics);
 
   el.innerHTML = `<div class="play ${mode}">
     <header class="play-top">
@@ -62,7 +64,7 @@ export function renderPlay(el, setId, idx) {
       ` : `
         ${strip}
         ${s.notes ? `<p class="notes-line">${esc(s.notes.split('\n')[0])}</p>` : ''}
-        ${s.lyrics ? `<pre class="lyrics-text" style="font-size:${prefs.lyricsSize}px">${esc(s.lyrics)}</pre>`
+        ${s.lyrics ? `<pre class="lyrics-text${ly.hasChords ? ' mono' : ''}" style="font-size:${prefs.lyricsSize}px">${ly.html}</pre>`
           : `<div class="empty">No lyrics yet. <a href="#/song/${s.id}">Add them to the song</a> or use <a href="${esc(ugHref)}" target="_blank" rel="noopener">UG</a>.</div>`}
         <div class="lyrics-pad"></div>
       `}
@@ -91,6 +93,9 @@ export function renderPlay(el, setId, idx) {
   let sx = 0, sy = 0, t0 = 0;
   const ts = (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now(); };
   const te = (e) => {
+    // Sideways scrolling of a wide chord sheet is not a swipe to the next song.
+    const pre = e.target.closest?.('.lyrics-text');
+    if (pre && pre.scrollWidth > pre.clientWidth + 2) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - t0 < 800) goTo(dx < 0 ? i + 1 : i - 1);
   };
@@ -128,13 +133,26 @@ export function renderPlay(el, setId, idx) {
     const size = (d) => {
       prefs.lyricsSize = Math.min(44, Math.max(14, prefs.lyricsSize + d));
       store.saveDevicePrefs();
-      el.querySelector(".lyrics-text").style.fontSize = prefs.lyricsSize + 'px';
+      fit();
     };
     el.querySelector('#fminus').onclick = () => size(-2);
     el.querySelector('#fplus').onclick = () => size(2);
     // Touching the lyrics pauses autoscroll, so you can drag back up.
     body.addEventListener('touchstart', () => scrollRaf && toggle(false), { passive: true });
   }
+  // Chord sheets: shrink the text until the widest line fits, so chords stay over the words.
+  const pre = el.querySelector('.lyrics-text');
+  function fit() {
+    if (!pre) return;
+    if (!pre.classList.contains('mono')) { pre.style.fontSize = prefs.lyricsSize + 'px'; return; }
+    let px = Math.round(prefs.lyricsSize * 0.85);
+    pre.style.fontSize = px + 'px';
+    if (pre.scrollWidth > pre.clientWidth) px = Math.max(10, Math.floor(px * pre.clientWidth / pre.scrollWidth));
+    pre.style.fontSize = px + 'px';
+  }
+  fit();
+  addEventListener('resize', fit);
+  cleanup.push(() => removeEventListener('resize', fit));
   body.scrollTop = 0;
   keepAwake();
 }

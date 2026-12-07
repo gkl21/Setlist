@@ -216,6 +216,10 @@ body.full .top, body.full .tabs { display: none; }
 .play-lineup span { color: var(--muted); font-size: 14px; }
 .play-notes { white-space: pre-wrap; padding: 14px; border-left: 3px solid var(--accent); background: var(--surface); border-radius: 0 12px 12px 0; font-size: 18px; }
 .lyrics-text { font-family: var(--font); white-space: pre-wrap; line-height: 1.55; margin: 0; word-break: break-word; }
+.lyrics-text.mono { font-family: var(--mono); white-space: pre; word-break: normal; overflow-x: auto; line-height: 1.4; }
+.lyrics-text .ch { color: var(--accent); font-weight: 700; }
+.lyrics-text .sec { display: inline-block; margin-top: .5em; font-family: var(--font); font-size: .72em; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+textarea.mono { font-family: var(--mono); font-size: 14px; white-space: pre; overflow-x: auto; }
 .lyrics-pad { height: 50vh; }
 .scroll-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-top: 1px solid var(--line); background: var(--surface); }
 .scroll-bar input[type="range"] { flex: 1; accent-color: var(--accent); background: none; padding: 0; min-height: 0; }

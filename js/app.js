@@ -1,6 +1,6 @@
 import * as store from './store.js';
 import * as api from './api.js';
-import { spotifySearchUrl, ugSearchUrl, spotifyEmbedUrl, cleanUrl } from './links.js';
+import { spotifySearchUrl, ugSearchUrl, spotifyEmbedUrl, cleanUrl, parseUgUrl } from './links.js';
 import { renderPlay, leavePlay } from './play.js';
 import { addStarterData } from './seed.js';
 import { NOTES, parseKey, formatKey, stepKey, bandInstruments, usualInstruments, songInstruments, joinInstruments } from './music.js';
@@ -287,7 +287,7 @@ function renderSong(el, id) {
 
     <section class="card">
       <h3>Lyrics / chords</h3>
-      <textarea name="lyrics" rows="8" placeholder="Paste lyrics, or a chord progression for jams, e.g.&#10;Verse: G  D  Em  C&#10;Chorus: C  G  D">${esc(s.lyrics)}</textarea>
+      <textarea class="mono" name="lyrics" rows="8" spellcheck="false" placeholder="Paste lyrics, or a chord progression for jams, e.g.&#10;Verse: G  D  Em  C&#10;Chorus: C  G  D">${esc(s.lyrics)}</textarea>
     </section>
     ${isNew ? `<p class="muted center">Saves automatically once it has a title.</p>` : ''}
   </div>`;
@@ -322,7 +322,15 @@ function renderSong(el, id) {
       if (['title', 'artist', 'ug_url', 'spotify_url'].includes(inp.name)) refreshLinks();
       later('song-' + id, save);
     });
-    if (inp.type === 'url') inp.addEventListener('change', () => { inp.value = data[inp.name] = cleanUrl(inp.value); refreshLinks(); save(); });
+    if (inp.type === 'url') inp.addEventListener('change', () => {
+      inp.value = data[inp.name] = cleanUrl(inp.value);
+      // A pasted UG song link fills an empty title and artist.
+      const ug = inp.name === 'ug_url' && parseUgUrl(data.ug_url);
+      if (ug) for (const f of ['title', 'artist']) {
+        if (!(data[f] || '').trim()) { data[f] = ug[f]; $(`input[name=${f}]`, el).value = ug[f]; }
+      }
+      refreshLinks(); save();
+    });
   });
   $$('#status button', el).forEach((b) => b.onclick = () => {
     data.status = b.dataset.v;
@@ -696,7 +704,7 @@ function renderSettings(el) {
       <div class="btn-row"><a class="btn small" href="#/welcome">Create or join a band</a>
         <button class="btn small danger" id="leave">Remove this band from device</button></div>
     </section>
-    <p class="muted center small">Setlist v1.2</p>
+    <p class="muted center small">Setlist v1.3.1</p>
   </div>`;
   const ls = store.status.lastSync;
   $('#last-sync', el).textContent = store.status.error || (ls ? 'Last synced ' + new Date(ls).toLocaleString() : 'Not synced yet');
@@ -759,5 +767,15 @@ store.init();
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  // A new version took over: reload once so it shows straight away (not mid-typing).
+  if (navigator.serviceWorker.controller) {
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (done) return; done = true;
+      const typing = document.activeElement?.matches('input, textarea, select');
+      if (typing) addEventListener('hashchange', () => location.reload(), { once: true });
+      else location.reload();
+    });
+  }
 }

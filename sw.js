@@ -1,7 +1,7 @@
 // Keeps the app working with no signal. Bump VERSION when you upload changes.
-const VERSION = 'setlist-v3';
+const VERSION = 'setlist-v5';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/store.js', 'js/api.js', 'js/play.js',
-  'js/links.js', 'js/config.js', 'js/seed.js', 'js/music.js', 'vendor/sortable.min.js', 'manifest.webmanifest',
+  'js/links.js', 'js/config.js', 'js/seed.js', 'js/music.js', 'js/chords.js', 'vendor/sortable.min.js', 'manifest.webmanifest',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

@@ -1,16 +1,15 @@
--- Sets (or changes) the passcode needed to create a new band.
--- 1. Replace CHANGE-ME below with your passcode (keep the quote marks).
--- 2. Paste into Supabase > SQL Editor > New query, then click Run.
--- Only a scrambled (bcrypt) copy is stored. Don't share the passcode in chat or in the code.
-
-set search_path = public, extensions;
-
-do $$
-declare new_passcode text := 'CHANGE-ME';
-begin
-  if new_passcode = 'CHANGE-ME' or length(new_passcode) < 6 then
-    raise exception 'Put your own passcode (6+ characters) in place of CHANGE-ME first.';
-  end if;
-  insert into app_settings (id, create_hash) values (1, crypt(new_passcode, gen_salt('bf')))
-  on conflict (id) do update set create_hash = excluded.create_hash;
-end $$;
+{
+  "name": "Setlist",
+  "short_name": "Setlist",
+  "description": "Songs, line-ups and set lists for your band.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111113",
+  "theme_color": "#111113",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
