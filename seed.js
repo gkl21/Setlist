@@ -704,7 +704,7 @@ function renderSettings(el) {
       <div class="btn-row"><a class="btn small" href="#/welcome">Create or join a band</a>
         <button class="btn small danger" id="leave">Remove this band from device</button></div>
     </section>
-    <p class="muted center small">Setlist v1.3</p>
+    <p class="muted center small">Setlist v1.3.1</p>
   </div>`;
   const ls = store.status.lastSync;
   $('#last-sync', el).textContent = store.status.error || (ls ? 'Last synced ' + new Date(ls).toLocaleString() : 'Not synced yet');
@@ -767,5 +767,15 @@ store.init();
 render();
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
+  // A new version took over: reload once so it shows straight away (not mid-typing).
+  if (navigator.serviceWorker.controller) {
+    let done = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (done) return; done = true;
+      const typing = document.activeElement?.matches('input, textarea, select');
+      if (typing) addEventListener('hashchange', () => location.reload(), { once: true });
+      else location.reload();
+    });
+  }
 }

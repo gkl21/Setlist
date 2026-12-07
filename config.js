@@ -1,13 +1,16 @@
 // Formats lyrics pasted from Ultimate Guitar: chord lines, [Section] headers and plain lyric lines.
 
 const CHORD = /^\(?[A-G](?:#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø)?\d*(?:(?:sus|add|maj|M|b|#)\d+|sus|\+|-)*(?:\/[A-G](?:#|b)?)?\)?\*?$/;
-const EXTRA = /^(?:N\.?C\.?|x\d+|\d+x|\||\|\||-+|%|\/|\(|\)|\.{2,})$/i;
+const EXTRA = /^(?:N\.?C\.?|\(?x\d+\)?|\(?\d+x\)?|-+|%|\/|\(|\)|\.{2,}|:)$/i;
 const SECTION = /^\s*\[[^\]]+\]\s*$/;
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 export function isChordLine(line) {
-  const tokens = line.trim().split(/\s+/).filter(Boolean);
+  // Bar lines like "|Dm7 | |Am7 |G | x4" split on bars too. A note in brackets
+  // after the chords, e.g. "A (Intro lick x2)", is allowed.
+  const body = line.replace(/\([^)]*[a-z][^)]*\s[^)]*\)\s*$/i, '');
+  const tokens = body.split(/[\s|]+/).filter(Boolean);
   if (!tokens.length) return false;
   let chords = 0;
   for (const t of tokens) {
